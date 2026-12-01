@@ -21,6 +21,8 @@ function extract(doc){
  }).filter(Boolean);
 }
 const accessory=w=>/\b(?:accessor(?:y|ies)|extra(?:s)?|cool\s*down)\b/i.test(w.title);
+// Optional HWPO Affiliate alternative for unusually large classes is not shown on CFL TV.
+const largeClassMetcon=w=>/\b(?:large|big|grande)\s*(?:class|classe)\b|\b(?:class|classe)\s*(?:large|grande)\b/i.test([w.title,...(w.lines||[]).slice(0,2)].join(' '));
 const metcon=w=>/\b(?:metcon|conditioning|workout\s*[1-9])\b/i.test(w.title);
 function hwpoB(w){return /^\s*B(?:[.)\s:-]|$)/i.test(w.title)||metcon(w)}
 function maxListedLoad(w){
@@ -64,7 +66,7 @@ function hwpoVariants(items){
 function chunks(items,track){
  const name=(trNames[track]||'').toLowerCase();
  if(name.includes('hwpo affiliate')){
-  const filtered=items.filter(w=>!accessory(w));
+  const filtered=items.filter(w=>!accessory(w)&&!largeClassMetcon(w));
   const a=filtered.filter(w=>!hwpoB(w));
   const b=filtered.filter(w=>hwpoB(w));
   // All B variants (sometimes 3, 4 or 5) belong to one metcon.
@@ -180,6 +182,8 @@ function mount(root){
     }
    }}
    render();
+   // Tell the player the true number of internal pages so it can allocate enough screen time.
+   window.dispatchEvent(new CustomEvent('cfl:wod-pages',{detail:{root,pageCount:pages.length}}));
   }
  }
  function render(){
@@ -205,14 +209,20 @@ function mount(root){
    while(list.scrollHeight>list.clientHeight+2&&fs>minFont){fs-=1;list.style.fontSize=fs+'px'}
    if(list.scrollHeight>list.clientHeight+2){card.title='Entraînement long : consulter le widget officiel pour toutes les consignes';list.style.overflow='auto'}}
  }
+ root._cflWodAdvance=()=>{
+  if(!alive()||pages.length<2)return false;
+  page=(page+1)%pages.length;
+  render();
+  return true;
+ };
  function stop(){for(const id of timers)clearInterval(id);timers.length=0;for(const f of frames)f.iframe.remove()}
  const host=document.createElement('div');host.style.cssText='position:absolute;left:-12000px;top:0;width:1000px;height:900px;overflow:hidden;pointer-events:none;opacity:0';root.append(host);
  for(const id of trackIds){const iframe=document.createElement('iframe');iframe.title='Chargement BTWB';iframe.setAttribute('aria-hidden','true');iframe.style.cssText='width:950px;height:850px;border:0';iframe.src='/api/btwb-widget?'+new URLSearchParams({type:'wod',track:id,size:'balanced',count:'5',day:origin,v:Math.floor(Date.now()/300000)});iframe.addEventListener('load',()=>{setTimeout(update,1300);setTimeout(update,3500)});host.append(iframe);frames.push({track:id,iframe})}
  // host should survive rerender: append to slide art separately instead of root
  root.parentElement.append(host);
  timers.push(setInterval(()=>{if(!alive()){stop();return}update()},7000));
- timers.push(setInterval(()=>{if(!alive()){stop();return}if(pages.length>1){page=(page+1)%pages.length;render()}},12000));
+ // Pagination gérée par diaporama.html : chaque page a son propre créneau (<= 15 s).
  update();
 }
-window.CFL_WOD={mount};
+window.CFL_WOD={mount,nextPage(root){return !!root?._cflWodAdvance?.()}};
 })();
