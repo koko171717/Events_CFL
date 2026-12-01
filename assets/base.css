@@ -272,3 +272,25 @@
 .spotlight-content:has(.spotlight-results-table) .spotlight-subtitle{font-size:30px}
 .spotlight-content:has(.spotlight-results-table) .spotlight-highlight{font-size:32px;padding:13px 18px}
 .spotlight-content:has(.spotlight-results-table) .spotlight-about{font-size:25px}
+
+
+/* V71 — Playlist : commandes toujours visibles même avec les longs titres. */
+#slides .slide-item{
+ display:grid;grid-template-columns:24px minmax(0,1fr);
+ grid-template-areas:"handle label" "controls controls";
+ align-items:center;column-gap:8px;row-gap:7px;
+ min-width:0;overflow:hidden;
+}
+#slides .slide-handle{grid-area:handle;justify-self:center}
+#slides .slide-select{grid-area:label;display:block;width:100%;min-width:0;max-width:100%;overflow:hidden}
+#slides .slide-select strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+#slides .slide-controls{grid-area:controls;display:flex!important;width:100%;min-width:0;justify-content:flex-end;align-items:center;gap:7px;flex-wrap:nowrap}
+#slides .slide-controls .slide-icon{display:inline-flex!important;align-items:center;justify-content:center;min-width:34px;min-height:32px;flex:0 0 auto;padding:5px 8px}
+#slides .slide-controls [data-action="up"],#slides .slide-controls [data-action="down"]{background:#42252a;border-color:#92515a}
+#slides .slide-controls .slide-icon:disabled{opacity:.35}
+
+/* V71 — Spotlight : tableau décollé du texte, lignes resserrées mais confortables. */
+.spotlight-content:has(.spotlight-results-table){gap:15px}
+.spotlight-content .spotlight-results-table{margin-top:18px;flex:0 1 auto}
+.spotlight-results-row{grid-template-columns:minmax(0,1fr) minmax(0,.72fr);min-height:56px;padding:12px 18px;gap:14px;font-size:24px;line-height:1.2}
+.spotlight-results-value{font-weight:500}
