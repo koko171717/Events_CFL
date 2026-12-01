@@ -258,3 +258,17 @@
   object-fit:contain!important;
   object-position:center center;
 }
+
+/* V70 · Tableau facultatif dans Spotlight : résultats courts, sans gras excessif */
+.spotlight-results-table{display:flex;flex-direction:column;min-height:0;gap:0;border:1px solid #555;border-radius:13px;overflow:hidden;background:#242424;flex-shrink:1}
+.spotlight-results-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,0.86fr);align-items:center;gap:16px;padding:10px 16px;min-height:49px;border-bottom:1px solid #424242;font-size:24px;line-height:1.12}
+.spotlight-results-row:nth-child(even){background:#303030}
+.spotlight-results-row:last-child{border-bottom:0}
+.spotlight-results-label{font-weight:450;color:#eee;overflow-wrap:anywhere}
+.spotlight-results-value{font-weight:550;color:#F3B2B6;text-align:right;overflow-wrap:anywhere}
+.spotlight-content:has(.spotlight-results-table){gap:12px}
+.spotlight-content:has(.spotlight-results-table) .spotlight-headline{font-size:54px}
+.spotlight-content:has(.spotlight-results-table) .spotlight-person{font-size:67px}
+.spotlight-content:has(.spotlight-results-table) .spotlight-subtitle{font-size:30px}
+.spotlight-content:has(.spotlight-results-table) .spotlight-highlight{font-size:32px;padding:13px 18px}
+.spotlight-content:has(.spotlight-results-table) .spotlight-about{font-size:25px}

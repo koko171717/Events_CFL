@@ -129,14 +129,16 @@ function artRender(frame,slide,events){
   const subtitle=String(opts.subtitle??'').trim();
   const quote=String(opts.highlight??'').trim();
   const about=String(opts.description??'').trim();
+  const resultLines=String(opts.resultsRows||'').split(/\r?\n/).map(line=>line.trim()).filter(Boolean).slice(0,9);
+  const resultsTable=resultLines.length?`<div class="spotlight-results-table">${resultLines.map(line=>{const parts=line.split('|');const left=(parts.shift()||'').trim();const right=parts.join('|').trim();return `<div class="spotlight-results-row"><span class="spotlight-results-label">${esc(left)}</span><span class="spotlight-results-value">${esc(right)}</span></div>`}).join('')}</div>`:'';
   const img=String(opts.imageUrl||'');
   const video=String(opts.videoUrl||'');
   const videoDirect=/^blob:/i.test(video)||/^https:\/\//i.test(video)&&(/\.(?:mp4|webm)(?:[?#]|$)/i.test(video)||/\/storage\/v1\/object\//i.test(video));
   const videoTag=videoDirect?`<video src="${esc(video)}" autoplay muted loop playsinline preload="metadata" poster="${esc(img)}"></video>`:'';
   const image=img&&/^(https:\/\/|blob:)/i.test(img)?`<img src="${esc(img)}" alt="Photo CFL">`:'<span class="spotlight-photo-empty">AJOUTER UNE PHOTO</span>';
   const photo=`<div class="spotlight-photo">${videoTag||image}</div>`;
-  const noText=![title,name,subtitle,quote,about].some(Boolean);
-  const info=`<div class="spotlight-content">${title?`<h1 class="spotlight-headline">${esc(title)}</h1>`:''}${name?`<div class="spotlight-person">${esc(name)}</div>`:''}${subtitle?`<div class="spotlight-subtitle">${esc(subtitle)}</div>`:''}${quote?`<div class="spotlight-highlight">${esc(quote)}</div>`:''}${about?`<div class="spotlight-about">${esc(about)}</div>`:''}</div>`;
+  const noText=![title,name,subtitle,quote,about].some(Boolean)&&!resultLines.length;
+  const info=`<div class="spotlight-content">${title?`<h1 class="spotlight-headline">${esc(title)}</h1>`:''}${name?`<div class="spotlight-person">${esc(name)}</div>`:''}${subtitle?`<div class="spotlight-subtitle">${esc(subtitle)}</div>`:''}${quote?`<div class="spotlight-highlight">${esc(quote)}</div>`:''}${about?`<div class="spotlight-about">${esc(about)}</div>`:''}${resultsTable}</div>`;
   body=(photoOnly||noText)?`<div class="spotlight-layout photo-only">${photo}</div>`:`<div class="spotlight-layout ${mode} ${opts.imageSide==='right'?'picture-right':''}">${photo}${info}</div>`;
  }else if(type==='month'){
 
