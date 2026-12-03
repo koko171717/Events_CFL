@@ -64,6 +64,11 @@ function assetForm(a){const edit=!!a;const v=a||{code:'',family:'OTHER',name:'',
 
 // V77: illustrations originales stockées localement, sans lien externe ni photos identifiantes.
 const equipmentImage=(a)=>{
+ // Photo officielle CrossEquip, réservée aux trois bancs pliables déjà répertoriés.
+ // Les bancs Rogue BENCH-001 et BENCH-002 conservent leur illustration.
+ if (typeof a==='object' && /^BENCH-00[345]$/.test(a.code||'')) {
+  return 'https://crossequip.ch/cdn/shop/files/faltbare-flachbankcross-equip-964975.jpg?v=1748444680&width=1200';
+ }
  const f=typeof a==='string'?a:a.family;
  const subtype=String(typeof a==='string'?'':(a.subtype||'')).toLowerCase();
  const choice={ROW:'rowerg.webp',SKI:'skierg.webp',BIKE:'bikeerg.webp',ECHO:'echo-bike.webp',BJ:subtype.includes('bois')?'box-wood.webp':'box-soft.webp',RIG:'rig.webp',GHD:'ghd.webp',BENCH:subtype.includes('pli')||subtype.includes('crossequip')?'bench-folding.webp':'bench-rogue.webp',SLED:'sled.webp',ROPE:'rope-climb.webp',WORM:'worm.webp',MAT:'matador.webp'}[f]||'dumbbells.webp';
@@ -74,7 +79,7 @@ const lotImage=(lot)=>{
  const pick=s.includes('kettle')?'kettlebell.svg':s.includes('dumb')||s.includes('halt')?'dumbbells.webp':s.includes('plate')||s.includes('disque')?'plates.svg':s.includes('barbell')||s.includes('barre')?'barbell.svg':s.includes('wall')?'wallballs-sandbags.webp':s.includes('powerbag')?'powerbag.svg':s.includes('sandbag')?'sandbag.svg':s.includes('abmat')||s.includes('ab mat')?'abmat.svg':s.includes('élastique')||s.includes('elastique')||s.includes('bande')?'bands.webp':s.includes('corde')||s.includes('sauter')?'jump-ropes.webp':s.includes('anneau')?'rings.webp':s.includes('paralette')||s.includes('parallette')?'parallettes.webp':s.includes('worm')?'worm.webp':s.includes('sled')||s.includes('traîneau')?'sled.webp':'dumbbells.webp';
  return '/assets/equipment/'+pick;
 };
-const imageTag=(src,alt,cls='equipment-image')=>`<img class="${cls}" loading="lazy" decoding="async" src="${src}" alt="${escape(alt)}">`;
+const imageTag=(src,alt,cls='equipment-image')=>`<img class="${cls}" loading="lazy" decoding="async" src="${escape(src)}" alt="${escape(alt)}" ${src.startsWith("https://crossequip.ch/")?'onerror="this.onerror=null;this.src=\'/assets/equipment/bench-folding.webp\'"':''}>`;
 
 const familyIllustration=f=>{
  const base='<circle cx="78" cy="102" r="21"/><circle cx="178" cy="102" r="21"/><path d="M78 102 108 49 144 102H78L111 69H153L178 102M140 51h19m-15-10 9 31M105 47l-11-8"/>';
