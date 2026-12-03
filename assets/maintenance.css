@@ -116,3 +116,52 @@ body.maintenance-light .detail-plan-last strong{font-size:18px;font-weight:800;c
 .shared-staff-setup h3{margin:0 0 8px;font-size:19px}.shared-staff-setup p{color:#687687;line-height:1.65;font-size:13px}
 .shared-staff-setup small{display:block;margin-top:8px;color:#718091}
 @media(max-width:570px){body.maintenance-light .detail-plan-last strong{font-size:19px}.shared-staff-setup{padding:17px}}
+
+/* V77 — Contrastes, visuels et accès rapide téléphone */
+body.maintenance-light .maint-nav button{background:transparent!important;color:#465366!important;border-bottom:3px solid transparent!important;opacity:1;font-weight:700}
+body.maintenance-light .maint-nav button.on{background:#fff!important;color:#a61320!important;border-bottom-color:#b8151f!important}
+body.maintenance-light .maint-nav button:hover{background:#f2f4f6!important;color:#a61320!important}
+body.maintenance-light .maint-nav button:focus-visible,body.maintenance-light button:focus-visible{outline:3px solid #c74b55;outline-offset:2px}
+body.maintenance-light .maint-filters select,body.maintenance-light .maint-filters select option,body.maintenance-light .toolbar select,body.maintenance-light .toolbar select option,body.maintenance-light .m-dialog select,body.maintenance-light .m-dialog select option{background:#fff!important;color:#243241!important;opacity:1!important}
+body.maintenance-light .m-dialog .btn.flat,body.maintenance-light .m-dialog .btn:not(.primary):not(.danger){background:#fff;color:#263341;border-color:#d9e0e6}
+body.maintenance-light .m-dialog .btn.primary{background:#b8151f!important;color:#fff!important;border-color:#b8151f!important}
+body.maintenance-light .m-dialog .btn.danger{background:#fff3f3!important;color:#98202a!important;border-color:#ebc3c7!important}
+body.maintenance-light .equipment-image{display:block;width:100%;height:100%;max-height:205px;object-fit:contain;border-radius:12px}
+body.maintenance-light .detail-visual{padding:5px;overflow:hidden}
+body.maintenance-light .equipment-thumb{width:58px;height:51px;object-fit:contain;border-radius:8px;background:#f8f9fa;flex:0 0 58px;border:1px solid #eef0f2;padding:2px}
+body.maintenance-light .stock-thumb{width:47px;height:45px;object-fit:contain;border-radius:8px;background:#f8f9fa;border:1px solid #e9edf1;flex:0 0 47px;grid-row:span 2}
+body.maintenance-light .stock-title{display:grid;grid-template-columns:47px minmax(0,1fr);column-gap:10px;align-items:center}
+body.maintenance-light .stock-title b,body.maintenance-light .stock-title small{grid-column:2}
+body.maintenance-light .asset-primary{display:grid;grid-template-columns:58px 78px minmax(0,1fr);align-items:center;gap:6px 10px}
+body.maintenance-light .asset-primary .equipment-thumb{grid-row:span 2}
+body.maintenance-light .asset-primary .asset-code{width:auto;margin:0}
+body.maintenance-light .asset-primary .asset-title{min-width:0}
+body.maintenance-light .asset-primary small{grid-column:2 / -1;width:auto;margin:0}
+body.maintenance-light .lot-visual{max-width:235px;height:145px;background:#fff;border-radius:12px;border:1px solid #e5e8ed;padding:6px;margin-top:13px}
+body.maintenance-light .detail-actions .main-action{min-height:68px;min-width:190px;padding:13px 17px;display:inline-flex;gap:12px;align-items:center;text-align:left;font-size:15px;font-weight:800;border-radius:11px}
+body.maintenance-light .detail-actions .main-action span:last-child{display:flex;flex-direction:column;gap:4px}
+body.maintenance-light .detail-actions .main-action small{font-size:11px;font-weight:500;opacity:.88}
+body.maintenance-light .detail-actions .main-action .action-icon{width:34px;height:34px;display:grid;place-items:center;border-radius:9px;background:#ffffff24;font-size:23px;font-weight:850;flex-shrink:0}
+body.maintenance-light .detail-actions .main-action.primary{background:#b8151f!important;color:#fff!important;border-color:#b8151f!important}
+body.maintenance-light .detail-actions .main-action.danger{background:#282e38!important;color:#fff!important;border-color:#282e38!important}
+body.maintenance-light .detail-actions .main-action.danger .action-icon{background:#ffffff1b}
+@media(max-width:860px){body.maintenance-light .asset-primary{grid-template-columns:47px 64px minmax(0,1fr)}body.maintenance-light .equipment-thumb{width:47px;height:46px;flex-basis:47px}}
+@media(max-width:570px){
+ body.maintenance-light .m-dialog{width:calc(100% - 8px);max-height:calc(100dvh - 12px);border-radius:15px}
+ body.maintenance-light .m-dialog #modal-body{max-height:calc(100dvh - 81px)}
+ body.maintenance-light .detail-hero{grid-template-columns:minmax(0,1fr) 126px;gap:11px}
+ body.maintenance-light .detail-identifier{font-size:clamp(33px,10vw,46px)}
+ body.maintenance-light .detail-visual{min-height:132px}
+ body.maintenance-light .detail-visual img{max-height:126px}
+ body.maintenance-light .detail-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:17px 0}
+ body.maintenance-light .detail-actions .main-action{grid-column:span 2;width:100%;min-height:78px;font-size:17px;padding:15px 17px;justify-content:flex-start}
+ body.maintenance-light .detail-actions .main-action .action-icon{height:42px;width:42px;font-size:25px}
+ body.maintenance-light .detail-actions .btn:not(.main-action){min-height:44px}
+ body.maintenance-light .asset-primary{display:grid;grid-template-columns:48px minmax(0,1fr);gap:2px 10px}
+ body.maintenance-light .asset-primary .equipment-thumb{width:48px;height:49px;grid-row:span 3}
+ body.maintenance-light .asset-primary .asset-code,body.maintenance-light .asset-primary .asset-title,body.maintenance-light .asset-primary small{grid-column:2;width:auto;margin:0}
+ body.maintenance-light .asset-primary .asset-code{font-size:13px}
+ body.maintenance-light .asset-row{grid-template-columns:minmax(0,1fr) auto 16px}
+ body.maintenance-light .maint-nav button{padding:14px 15px}
+}
+@media print{body.maintenance-light .equipment-thumb{display:none}}
