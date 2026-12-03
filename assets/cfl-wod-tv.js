@@ -129,6 +129,37 @@ function hyroxPages(items){
  return result;
 }
 
+// V72: an actual BTWB workout is a unit, not an arbitrary 7-line fragment.
+// Use the full height for a long single workout; only paginate a truly
+// exceptional amount of text, with each continuation on its own screen.
+function rowCost(w){
+ return (w.lines||[]).reduce((sum,l)=>sum+Math.max(1,Math.ceil(l.length/62)),0);
+}
+function pageWholeWorkouts(items){
+ const out=[];let group=[];
+ function flush(){if(group.length){out.push({items:group});group=[];}}
+ for(const w of items){
+  const cost=rowCost(w);
+  if(cost>32){
+   flush();
+   const blocks=[];let block=[],weight=0;
+   for(const line of w.lines){
+    const lineWeight=Math.max(1,Math.ceil(line.length/62));
+    if(block.length&&weight+lineWeight>28){blocks.push(block);block=[];weight=0;}
+    block.push(line);weight+=lineWeight;
+   }
+   if(block.length)blocks.push(block);
+   for(let i=0;i<blocks.length;i++)out.push({items:[{...w,title:i?`${w.title} · suite` :w.title,lines:blocks[i]}],longSingle:true});
+   continue;
+  }
+  // Long variants get their own full-width screen, not narrow columns.
+  if(cost>17){flush();out.push({items:[w],longSingle:true});continue;}
+  if(group.length>=3||(group.length===2&&cost>11)){flush();}
+  group.push(w);
+ }
+ flush();return out;
+}
+
 // Compact paired layout: A above B for Perform / Intermediate / Train.
 // Only enable it for short, complete sections; long WODs keep the safe 3-card pages.
 function compactPairs(items){
@@ -174,11 +205,12 @@ function mount(root){
      for(const hp of hwpoPages(group.items)) pages.push({title:trNames[d.track]||'Programmation BTWB',...hp});
      continue;
     }
-    const normalized=group.items.flatMap(w=>{const maxLines=10;if(w.lines.length<=maxLines && w.lines.join(' ').length<580)return [w];const slices=[];for(let k=0;k<w.lines.length;k+=7)slices.push({...w,title:w.title+(k?' · suite '+(Math.floor(k/7)+1):''),lines:w.lines.slice(k,k+7)});return slices});
-    if(compactPairs(normalized)&&!showInstruction()){
-     pages.push({title:trNames[d.track]||'Programmation BTWB',items:normalized,compact:true});
+    // Full BTWB variants are kept together. Never split at ten lines.
+    // A short six-part CFL Program can still use the A/B paired layout.
+    if(compactPairs(group.items)&&!showInstruction()){
+     pages.push({title:trNames[d.track]||'Programmation BTWB',items:group.items,compact:true});
     }else{
-     for(let i=0;i<normalized.length;i+=3){const subset=normalized.slice(i,i+3);pages.push({title:trNames[d.track]||'Programmation BTWB',items:subset});}
+     for(const pp of pageWholeWorkouts(group.items))pages.push({title:trNames[d.track]||'Programmation BTWB',...pp});
     }
    }}
    render();
@@ -191,7 +223,7 @@ function mount(root){
   root.replaceChildren();const p=pages[page%pages.length];
   if(!p){root.append(asDiv('div','cfl-wod-loading','BTWB — récupération du WOD en cours…'));return}
   const head=asDiv('div','cfl-wod-head');head.append(asDiv('div','cfl-wod-track',p.title),asDiv('div','cfl-wod-counter',pages.length>1?`ÉCRAN ${page%pages.length+1}/${pages.length}`:'PROGRAMMATION DU JOUR'));root.append(head);
-  const grid=asDiv('div','cfl-wod-grid');grid.style.setProperty('--cfl-cols',String(p.hyroxDense&&p.items.length===4?2:Math.min(3,p.items.length)));root.classList.toggle('cfl-wod-three',p.items.length===3);root.classList.toggle('cfl-wod-six',!!p.compact);root.classList.toggle('cfl-wod-hwpo-b',!!p.hwpoB);root.classList.toggle('cfl-wod-hwpo-dense',!!p.hwpoDense);root.classList.toggle('cfl-wod-hyrox',!!p.hyrox);root.classList.toggle('cfl-wod-hyrox-dense',!!p.hyroxDense);
+  const grid=asDiv('div','cfl-wod-grid');grid.style.setProperty('--cfl-cols',String(p.hyroxDense&&p.items.length===4?2:Math.min(3,p.items.length)));root.classList.toggle('cfl-wod-three',p.items.length===3);root.classList.toggle('cfl-wod-six',!!p.compact);root.classList.toggle('cfl-wod-hwpo-b',!!p.hwpoB);root.classList.toggle('cfl-wod-hwpo-dense',!!p.hwpoDense);root.classList.toggle('cfl-wod-long-single',!!p.longSingle);root.classList.toggle('cfl-wod-hyrox',!!p.hyrox);root.classList.toggle('cfl-wod-hyrox-dense',!!p.hyroxDense);
   for(const w of p.items){const card=asDiv('section','cfl-wod-card');card.append(asDiv('h2','cfl-wod-title',w.title));const list=asDiv('div','cfl-wod-lines');for(const l of w.lines){const el=asDiv('div',/^(for time|amrap|emom|every|complete|\d+\s*rounds?)/i.test(l)?'intro':/^rest\b/i.test(l)?'rest':'',l);list.append(el)}card.append(list);grid.append(card)}root.append(grid);
   if(showInstruction()){
    const note=asDiv('aside','cfl-wod-athlete-note');
@@ -203,9 +235,9 @@ function mount(root){
   root.append(asDiv('div','cfl-wod-bottom','BTWB · CROSSFIT LEMAN'));
   // Fit text down only when necessary, retain readability and never silently truncate.
   const cards=[...grid.children];for(const card of cards){const list=card.querySelector('.cfl-wod-lines');let fs=parseFloat(getComputedStyle(root).getPropertyValue('--cfl-font'))||31;
-   if(p.hwpoDense)fs=Math.min(fs,20);else if(p.hwpoB)fs=Math.min(fs,24);else if(p.hyroxDense)fs=Math.min(fs,22);else if(p.hyrox)fs=Math.min(fs,p.items.length===1?30:26);else if(p.compact)fs=Math.min(fs,25);else if(p.items.length===3)fs=Math.min(fs,27);
+   if(p.hwpoDense)fs=Math.min(fs,20);else if(p.hwpoB)fs=Math.min(fs,24);else if(p.hyroxDense)fs=Math.min(fs,22);else if(p.hyrox)fs=Math.min(fs,p.items.length===1?30:26);else if(p.compact)fs=Math.min(fs,25);else if(p.longSingle)fs=Math.min(fs,30);else if(p.items.length===3)fs=Math.min(fs,27);
    list.style.fontSize=fs+'px';
-   const minFont=p.hwpoDense?17:p.hwpoB?17:p.hyroxDense?18:p.hyrox?20:p.compact?21:19;
+   const minFont=p.hwpoDense?17:p.hwpoB?17:p.hyroxDense?18:p.hyrox?20:p.compact?21:p.longSingle?22:19;
    while(list.scrollHeight>list.clientHeight+2&&fs>minFont){fs-=1;list.style.fontSize=fs+'px'}
    if(list.scrollHeight>list.clientHeight+2){card.title='Entraînement long : consulter le widget officiel pour toutes les consignes';list.style.overflow='auto'}}
  }

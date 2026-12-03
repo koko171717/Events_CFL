@@ -98,3 +98,9 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 .cfl-custom-wod.cfl-wod-hyrox-dense .cfl-wod-card{padding:10px 14px 9px;border-top-width:3px}
 .cfl-custom-wod.cfl-wod-hyrox-dense .cfl-wod-title{font-size:23px;margin-bottom:5px}
 .cfl-custom-wod.cfl-wod-hyrox-dense .cfl-wod-lines{gap:2px;line-height:1.08}
+
+/* V72 — a single long WOD uses one wide card instead of three narrow fragments. */
+.cfl-custom-wod.cfl-wod-long-single .cfl-wod-grid{grid-template-columns:minmax(0,1fr);gap:12px}
+.cfl-custom-wod.cfl-wod-long-single .cfl-wod-card{padding:20px 28px;border-radius:12px}
+.cfl-custom-wod.cfl-wod-long-single .cfl-wod-lines{gap:2px;line-height:1.12;font-weight:610}
+.cfl-custom-wod.cfl-wod-long-single .cfl-wod-title{margin-bottom:10px;font-size:30px;font-weight:750}
