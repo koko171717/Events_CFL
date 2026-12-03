@@ -16,6 +16,11 @@
  #cfl-v10-dialog label{font-weight:750;color:#e7e8f1;font-size:13px;display:flex;flex-direction:column;gap:6px}
  #cfl-v10-dialog input,#cfl-v10-dialog textarea,#cfl-v10-dialog select{width:100%;box-sizing:border-box;background:#0b1220;color:white;border:1px solid #59637b;padding:11px;border-radius:9px;font:15px system-ui}
  #cfl-v10-dialog textarea{resize:vertical;min-height:115px}
+ #cfl-v10-dialog .cfl-closure-panel{grid-column:1/-1;display:flex;align-items:flex-start;gap:13px;padding:15px 16px;border:1px solid #B8151F;border-left:5px solid #B8151F;border-radius:11px;background:#312126;color:#fff;cursor:pointer}
+ #cfl-v10-dialog .cfl-closure-panel input[type="checkbox"]{width:21px;height:21px;min-width:21px;margin:2px 0 0;accent-color:#B8151F;cursor:pointer}
+ #cfl-v10-dialog .cfl-closure-panel strong{display:block;font-size:14px;line-height:1.35;color:#fff}
+ #cfl-v10-dialog .cfl-closure-panel small{display:block;margin-top:4px;font-size:12px;line-height:1.4;font-weight:400;color:#ded0d2}
+
  .cfl-v10-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.cfl-v10-wide{grid-column:1/-1}
  .cfl-v10-actions{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:22px}
  .cfl-v10-actions button{padding:12px 20px;border-radius:9px;border:1px solid #6e7687;color:white;background:#273449;font:700 14px system-ui;cursor:pointer}
@@ -65,11 +70,14 @@
    <label>Catégorie<select name="category">${categories().map(c=>`<option ${c===r.category?'selected':''}>${esc(c)}</option>`).join('')}</select></label>
    <label>Début<input type="date" required name="start_date" value="${esc(r.start_date||d)}"></label>
    <label>Fin<input type="date" required name="end_date" value="${esc(r.end_date||d)}"></label>
+   <label class="cfl-v10-wide">Disposition de l’affiche sur CFL TV<select name="image_layout"><option value="right" ${(!r.image_layout||r.image_layout==='right')?'selected':''}>Image à droite</option><option value="left" ${r.image_layout==='left'?'selected':''}>Image à gauche</option><option value="bottom" ${r.image_layout==='bottom'?'selected':''}>Image en dessous — texte au-dessus</option></select></label>
+   <label class="cfl-closure-panel"><input type="checkbox" name="box_closed" value="true" ${r.box_closed===true?'checked':''}><span><strong>Box fermée pendant cet événement</strong><small>La mention « BOX FERMÉE » apparaîtra dans l’agenda public et sur les slides CFL TV.</small></span></label>
    <label class="cfl-v10-wide">Publication ${optionsGroup('status',[['draft','Brouillon'],['published','Publié']],r.status||'draft')}</label>
    <label class="cfl-v10-wide">Tarif ${optionsGroup('price_label',[['À confirmer','À confirmer'],['Gratuit','Gratuit'],['Payant','Payant']],r.price_label||'À confirmer')}</label>
    <label class="cfl-v10-wide">Public concerné ${optionsGroup('audience',[['À définir','À définir'],['Membres CFL','Membres CFL'],['Membres CFL et sur invitation','Membres CFL et sur invitation'],['Ouvert au public','Ouvert au public']],r.audience||'À définir')}</label>
    <label class="cfl-v10-wide">Lien officiel<input name="link_url" type="url" placeholder="https://…" value="${esc(r.link_url||'')}"></label>
    <label class="cfl-v10-wide">Description<textarea name="description">${esc(r.description||'')}</textarea></label>
+   <div class="cfl-v10-wide cfl-video-form"><label>Vidéo CFL TV (facultatif)</label><p class="hint">MP4/WebM téléversé ou URL directe de vidéo. Lecture silencieuse, en boucle. Les liens Instagram sont enregistrés comme référence, mais ne garantissent pas la lecture automatique ; l’affiche reste le secours.</p><label>Ajouter une vidéo <input name="video_file" type="file" accept="video/mp4,video/webm"></label><label>URL vidéo / Reel Instagram <input name="video_url" type="url" placeholder="https://…" value="${esc(r.video_url||'')}"></label><label class="checkline"><input name="remove_video" type="checkbox"> Retirer la vidéo existante</label></div>
    <div class="cfl-v10-wide"><label>Banque d'images déjà enregistrées</label><div id="v12-gallery" class="visual-bank"><span class="hint">Chargement de la galerie…</span></div><p class="hint">Sélectionne une image existante ou importe-en une nouvelle.</p><img id="v12-chosen-image" src="${esc(r.image_url||'')}" alt="Image sélectionnée" ${r.image_url?'':'hidden'}><label>Nouvelle affiche <input name="poster" type="file" accept="image/jpeg,image/png,image/webp,image/gif"></label><input type="hidden" name="image_url" value="${esc(r.image_url||'')}"><input type="hidden" name="legacy_visual_key" value="${esc(r.legacy_visual_key||'')}"></div>
    </div><div class="error" id="v10-form-error" role="status"></div><div class="cfl-v10-actions">${id?'<button type="button" class="danger" id="v10-delete">Supprimer</button>':''}<button type="button" id="v10-cancel">Annuler</button><button type="submit" class="primary" id="v10-save">Enregistrer dans Supabase</button></div></form>`;
    overlay.classList.add('open');bindChoiceGroups();fillImageBank(r).catch(console.error);dialog.querySelector('#v10-cancel').onclick=close;
@@ -83,8 +91,19 @@
      const start=String(fd.get('start_date')),end=String(fd.get('end_date'));if(end<start)throw Error('La date de fin doit être égale ou postérieure au début.');
      let image_url=String(fd.get('image_url')||'')||null;const file=fd.get('poster');
      if(file instanceof File&&file.size){if(file.size>10*1024*1024)throw Error('Affiche limitée à 10 Mo.');if(!['image/jpeg','image/png','image/webp','image/gif'].includes(file.type))throw Error('Format JPG, PNG, WebP ou GIF uniquement.');const ext=file.name.split('.').pop().toLowerCase();const path='events/'+crypto.randomUUID()+'.'+ext;const upload=await client.storage.from('cfl-events').upload(path,file,{contentType:file.type});if(upload.error)throw upload.error;image_url=client.storage.from('cfl-events').getPublicUrl(path).data.publicUrl;}
+     let video_url=fd.has('remove_video')?'':String(fd.get('video_url')||'').trim();
+     const videoFile=fd.get('video_file');
+     if(videoFile instanceof File&&videoFile.size){
+       if(!['video/mp4','video/webm'].includes(videoFile.type))throw Error('Vidéo au format MP4 ou WebM uniquement.');
+       if(videoFile.size>45*1024*1024)throw Error('Vidéo limitée à 45 Mo.');
+       const ext=videoFile.type==='video/webm'?'webm':'mp4';
+       const path='events/'+crypto.randomUUID()+'.'+ext;
+       const result=await client.storage.from('cfl-events').upload(path,videoFile,{contentType:videoFile.type,upsert:false});
+       if(result.error)throw result.error;
+       video_url=client.storage.from('cfl-events').getPublicUrl(path).data.publicUrl;
+     }
      const title=String(fd.get('title')).trim();if(!title)throw Error('Titre obligatoire.');const description=String(fd.get('description')||'');
-     const payload={id:id||'cfl-'+crypto.randomUUID(),title,short_title:String(fd.get('short_title')||'').trim()||title,category:String(fd.get('category')),start_date:start,end_date:end,status:String(fd.get('status')),description,summary:description.slice(0,280),price_label:String(fd.get('price_label')||''),audience:String(fd.get('audience')||''),link_url:String(fd.get('link_url')||''),image_url,legacy_visual_key:String(fd.get('legacy_visual_key')||'')};
+     const payload={id:id||'cfl-'+crypto.randomUUID(),title,short_title:String(fd.get('short_title')||'').trim()||title,category:String(fd.get('category')),start_date:start,end_date:end,status:String(fd.get('status')),description,summary:description.slice(0,280),price_label:String(fd.get('price_label')||''),audience:String(fd.get('audience')||''),link_url:String(fd.get('link_url')||''),box_closed:fd.has('box_closed'),image_layout:['left','right','bottom'].includes(String(fd.get('image_layout')))?String(fd.get('image_layout')):'right',image_url,video_url:video_url||null,legacy_visual_key:String(fd.get('legacy_visual_key')||'')};
      const {error}=await client.from('events').upsert(payload);if(error)throw error;close();notify('Événement enregistré dans Supabase ✓');location.reload();
     }catch(e){errorEl.textContent='Enregistrement impossible : '+e.message;saveBtn.disabled=false;saveBtn.textContent='Enregistrer dans Supabase'}
    };
