@@ -142,8 +142,8 @@ body.maintenance-light .detail-actions .main-action{min-height:68px;min-width:19
 body.maintenance-light .detail-actions .main-action span:last-child{display:flex;flex-direction:column;gap:4px}
 body.maintenance-light .detail-actions .main-action small{font-size:11px;font-weight:500;opacity:.88}
 body.maintenance-light .detail-actions .main-action .action-icon{width:34px;height:34px;display:grid;place-items:center;border-radius:9px;background:#ffffff24;font-size:23px;font-weight:850;flex-shrink:0}
-body.maintenance-light .detail-actions .main-action.primary{background:#b8151f!important;color:#fff!important;border-color:#b8151f!important}
-body.maintenance-light .detail-actions .main-action.danger{background:#282e38!important;color:#fff!important;border-color:#282e38!important}
+body.maintenance-light .detail-actions .main-action.primary{background:#3b414a!important;color:#fff!important;border-color:#3b414a!important}
+body.maintenance-light .detail-actions .main-action.danger{background:#b8151f!important;color:#fff!important;border-color:#b8151f!important}
 body.maintenance-light .detail-actions .main-action.danger .action-icon{background:#ffffff1b}
 @media(max-width:860px){body.maintenance-light .asset-primary{grid-template-columns:47px 64px minmax(0,1fr)}body.maintenance-light .equipment-thumb{width:47px;height:46px;flex-basis:47px}}
 @media(max-width:570px){
@@ -165,3 +165,6 @@ body.maintenance-light .detail-actions .main-action.danger .action-icon{backgrou
  body.maintenance-light .maint-nav button{padding:14px 15px}
 }
 @media print{body.maintenance-light .equipment-thumb{display:none}}
+
+/* V79 - Actions prioritaires: incident rouge et entretien gris */
+body.maintenance-light .detail-actions .main-action:focus-visible{outline:3px solid #b8151f;outline-offset:3px}
