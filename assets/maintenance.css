@@ -187,3 +187,18 @@ body.maintenance-light .asset-info dt{font-size:12px;color:#657182}
 body.maintenance-light .asset-info dd{margin:0;font-size:13px;color:#26313e;font-weight:600;overflow-wrap:anywhere}
 body.maintenance-light .asset-status.repair{background:#f7e9cf;color:#885200}
 @media(max-width:570px){body.maintenance-light .asset-entry{grid-template-columns:35px minmax(0,1fr)}body.maintenance-light .asset-select input{width:18px;height:18px}body.maintenance-light .detail-subnav button{flex:1;padding:13px 9px;font-size:12px}body.maintenance-light .asset-info>div{grid-template-columns:1fr;gap:5px}}
+
+/* V84 - indicateurs d'entretien en cours / matériel en prêt, lecture claire et mobile. */
+body.maintenance-light .stats{grid-template-columns:repeat(3,minmax(0,1fr))}
+body.maintenance-light .stat-maintenance:before{background:#d48a22}
+body.maintenance-light .stat-loan:before{background:#7651b7}
+body.maintenance-light .asset-status.maintenance{background:#fff1da;color:#875400}
+body.maintenance-light .asset-status.loan{background:#eee8fa;color:#5c3e9d}
+body.maintenance-light .loan-banner{display:flex;flex-direction:column;gap:5px;background:#f4effc;border:1px solid #e0d2f0;border-radius:9px;margin-top:14px;padding:11px 13px;color:#5b4082;font-size:12px}
+body.maintenance-light .loan-banner span{color:#66547f}
+body.maintenance-light .loan-fields{border:1px solid #d8cdea;border-radius:10px;padding:14px;background:#faf8ff;min-width:0}
+body.maintenance-light .loan-fields legend{color:#5b3f8e;font-weight:750;padding:0 5px}
+body.maintenance-light .loan-fields .cols{margin-top:12px}
+.loan-fields[hidden]{display:none!important}
+@media(max-width:900px){body.maintenance-light .stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){body.maintenance-light .stat{padding:14px 12px}body.maintenance-light .stat strong{font-size:29px}body.maintenance-light .stat-label{font-size:9px}}
