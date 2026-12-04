@@ -168,3 +168,22 @@ body.maintenance-light .detail-actions .main-action.danger .action-icon{backgrou
 
 /* V79 - Actions prioritaires: incident rouge et entretien gris */
 body.maintenance-light .detail-actions .main-action:focus-visible{outline:3px solid #b8151f;outline-offset:3px}
+
+/* V82 - édition multi-emplacements et fiches premium accessibles */
+body.maintenance-light .asset-entry{display:grid;grid-template-columns:42px minmax(0,1fr);align-items:stretch;background:#fff;border-bottom:1px solid #e5e9ef}
+body.maintenance-light .asset-entry:has(.asset-row):hover{background:#f6f8fa}
+body.maintenance-light .asset-entry .asset-row,body.maintenance-light .asset-entry .stock-row{border-bottom:0;min-width:0}
+body.maintenance-light .asset-select{display:flex;align-items:center;justify-content:center;cursor:pointer;border-right:1px solid #eef1f4}
+body.maintenance-light .asset-select input{width:19px;height:19px;accent-color:#b8151f;cursor:pointer}
+body.maintenance-light .bulk-tools{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:10px 0 15px}
+body.maintenance-light .bulk-tools strong{font-size:12px;color:#52606e}
+body.maintenance-light .detail-subnav{display:flex;gap:5px;border-bottom:1px solid #e0e5e9;margin:18px 0 4px;overflow-x:auto}
+body.maintenance-light .detail-subnav button{padding:12px 14px;border:0;background:none;border-bottom:3px solid transparent;color:#576271;font-weight:700;cursor:pointer;font-size:13px;white-space:nowrap}
+body.maintenance-light .detail-subnav button.on{border-bottom-color:#b8151f;color:#971720}
+body.maintenance-light [data-detail-section][hidden]{display:none!important}
+body.maintenance-light .asset-info{display:grid;gap:0;margin:10px 0 20px}
+body.maintenance-light .asset-info>div{display:grid;grid-template-columns:minmax(115px,35%) 1fr;gap:15px;padding:13px 2px;border-bottom:1px solid #e5eaf0}
+body.maintenance-light .asset-info dt{font-size:12px;color:#657182}
+body.maintenance-light .asset-info dd{margin:0;font-size:13px;color:#26313e;font-weight:600;overflow-wrap:anywhere}
+body.maintenance-light .asset-status.repair{background:#f7e9cf;color:#885200}
+@media(max-width:570px){body.maintenance-light .asset-entry{grid-template-columns:35px minmax(0,1fr)}body.maintenance-light .asset-select input{width:18px;height:18px}body.maintenance-light .detail-subnav button{flex:1;padding:13px 9px;font-size:12px}body.maintenance-light .asset-info>div{grid-template-columns:1fr;gap:5px}}
