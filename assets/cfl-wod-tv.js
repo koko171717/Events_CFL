@@ -71,8 +71,12 @@ function chunks(items,track){
   const b=filtered.filter(w=>hwpoB(w));
   // All B variants (sometimes 3, 4 or 5) belong to one metcon.
   // Keep each variant complete. Pagination is decided by fit, not a hard-coded count.
-  return [...a.map(w=>({items:[w],hwpoB:false})),
-   ...(b.length?[{items:hwpoVariants(b),hwpoB:true}]:[])];
+  // V88: Regrouper les parties A courtes sur une même slide lorsque la
+  // quantité de texte le permet. Les variantes B restent un ensemble séparé.
+  return [
+   ...(a.length?[{items:a,hwpoB:false}]:[]),
+   ...(b.length?[{items:hwpoVariants(b),hwpoB:true}]:[])
+  ];
  }
  return [{items,hwpoB:false}];
 }
@@ -140,6 +144,9 @@ function pageWholeWorkouts(items){
  function flush(){if(group.length){out.push({items:group});group=[];}}
  for(const w of items){
   const cost=rowCost(w);
+  // Une colonne étroite ne convient pas aux très longues lignes.
+  // Grouper uniquement si les blocs restent lisibles à distance.
+  const longLines=(w.lines||[]).some(l=>l.length>105);
   if(cost>32){
    flush();
    const blocks=[];let block=[],weight=0;
@@ -153,8 +160,13 @@ function pageWholeWorkouts(items){
    continue;
   }
   // Long variants get their own full-width screen, not narrow columns.
-  if(cost>17){flush();out.push({items:[w],longSingle:true});continue;}
-  if(group.length>=3||(group.length===2&&cost>11)){flush();}
+  if(cost>17 || longLines){flush();out.push({items:[w],longSingle:true});continue;}
+  // Trois WODs courts peuvent partager la largeur de la TV ;
+  // deux WODs moyens restent séparés dès que leur contenu devient dense.
+  const shortCard=w.lines.length<=10 && rowCost(w)<=11 && !w.lines.some(l=>l.length>90);
+  if(group.length>=3 ||
+     (group.length===2 && (!shortCard || group.some(g=>rowCost(g)>11))) ||
+     (group.length===1 && cost>13 && rowCost(group[0])>13))flush();
   group.push(w);
  }
  flush();return out;
