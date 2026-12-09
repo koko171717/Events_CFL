@@ -8,7 +8,7 @@ const statusNames={active:'En service',watch:'À surveiller',repair:'En réparat
 const familyNames={ROW:'RowErg',SKI:'SkiErg',BIKE:'BikeErg',ECHO:'Echo Bike',BJ:'Box Jump',RIG:'Rig',GHD:'GHD',BENCH:'Banc de musculation',SLED:'Traîneau HYROX',ROPE:'Rope Climb',WORM:'Worm',MAT:'Matador',OTHER:'Autre'};
 const categories={ROW:'01 · Machines cardio',SKI:'01 · Machines cardio',BIKE:'01 · Machines cardio',ECHO:'01 · Machines cardio',RIG:'02 · Structures & sécurité',ROPE:'02 · Structures & sécurité',GHD:'03 · Musculation & entraînement',BENCH:'03 · Musculation & entraînement',SLED:'03 · Musculation & entraînement',BJ:'03 · Musculation & entraînement',WORM:'03 · Musculation & entraînement',MAT:'03 · Musculation & entraînement',OTHER:'04 · Autres équipements'};
 const activities={clean:'Nettoyage courant',technical:'Entretien technique',professional:'Intervention professionnelle',inspection:'Contrôle visuel',repair:'Réparation',note:'Observation'};
-let user,admin=false,rootAdmin=false,selectedAssets=new Set(),selectedLots=new Set(),families=[],assets=[],lots=[],logs=[],incidents=[],staff=[],tab='assets',search='',family='',place='',statusFilter='',lotSearch='',lotCategory='',lotCountFilter='',detailCode='';
+let user,admin=false,rootAdmin=false,selectedAssets=new Set(),selectedLots=new Set(),families=[],assets=[],lots=[],logs=[],incidents=[],staff=[],tab='assets',search='',family='',place='',statusFilter='',lotSearch='',lotCategory='',lotCountFilter='',detailCode='',dashboardFilter='';
 const modal=$('modal'),mBody=$('modal-body');
 const notify=(s,error=false)=>{const n=$('m-notice');n.textContent=s;n.className='notice '+(error?'error':'ok');n.classList.remove('hidden');};
 const failed=e=>notify(e?.message||String(e),true);
@@ -38,15 +38,20 @@ const assetLate=a=>['clean','technical','professional'].some((act)=>{const key={
 function statusChip(a){return `<span class="asset-status ${escape(a.status)}">${escape(statusNames[a.status]||a.status)}</span>`}
 function render(){
  const open=incidents.filter(x=>x.status!=='resolved');
- const late=assets.filter(assetLate);
- $('stats').innerHTML=[['ÉQUIPEMENTS',assets.filter(a=>a.status!=='retired').length,'package','Fiches individuelles'],['INCIDENTS OUVERTS',open.length,'alert','À traiter'],['HORS SERVICE',assets.filter(x=>x.status==='out_of_service').length,'stop','Ne pas utiliser'],['ENTRETIEN EN COURS',assets.filter(x=>['maintenance','repair'].includes(x.status)).length,'maintenance','En entretien ou réparation'],['MATÉRIEL EN PRÊT',assets.filter(x=>x.status==='loan').length,'loan','Temporairement sorti'],['ENTRETIENS EN RETARD',late.length,'clock','Échéance dépassée']].map(([label,num,kind,meta])=>`<div class="stat stat-${kind}"><div class="stat-label">${label}</div><strong>${num}</strong><div class="stat-meta">${meta}</div></div>`).join('');
+ const late=assets.filter(a=>a.status!=='retired'&&assetLate(a));
+ const dashboardModes={package:'Tous les équipements',alert:'Incidents ouverts',stop:'Hors service',maintenance:'Entretien en cours',loan:'Matériel en prêt',clock:'Entretiens en retard'};
+ const dashboardTitles={...dashboardModes};
+ $('stats').innerHTML=[['ÉQUIPEMENTS',assets.filter(a=>a.status!=='retired').length,'package','Fiches individuelles'],['INCIDENTS OUVERTS',open.length,'alert','À traiter'],['HORS SERVICE',assets.filter(x=>x.status==='out_of_service').length,'stop','Ne pas utiliser'],['ENTRETIEN EN COURS',assets.filter(x=>['maintenance','repair'].includes(x.status)).length,'maintenance','En entretien ou réparation'],['MATÉRIEL EN PRÊT',assets.filter(x=>x.status==='loan').length,'loan','Temporairement sorti'],['ENTRETIENS EN RETARD',late.length,'clock','Échéance dépassée']].map(([label,num,kind,meta])=>`<button type="button" class="stat stat-${kind} stat-link${dashboardFilter===kind?' is-selected':''}" data-dashboard="${kind}" aria-label="Afficher ${escape(dashboardTitles[kind])} : ${num}" aria-pressed="${dashboardFilter===kind}"><span class="stat-label">${label}</span><strong>${num}</strong><span class="stat-meta">${meta}</span><span class="stat-indicator" aria-hidden="true">›</span></button>`).join('');
+ const filterBanner=$('dashboard-filter-banner');
+ if(filterBanner){filterBanner.hidden=!dashboardFilter;filterBanner.innerHTML=dashboardFilter?`<div><small>FILTRE DU TABLEAU DE BORD</small><strong>${escape(dashboardModes[dashboardFilter]||'Inventaire')}</strong></div><button type="button" class="btn" id="dashboard-clear">Voir tout le matériel ✕</button>`:'';}
  document.querySelectorAll('.maint-nav [data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
  ['assets','incidents','logs','lots','settings','staff'].forEach(t=>$('pane-'+t).classList.toggle('hidden',tab!==t));
  if($('bulk-count'))$('bulk-count').textContent=selectedAssets.size+' sélectionné(s)';if($('lot-bulk-count'))$('lot-bulk-count').textContent=selectedLots.size+' sélectionné(s)';
- const filtered=assets.filter(a=>a.status!=='retired'&&(!family||a.family===family)&&(!place||displayZone(a.location)===place)&&(!statusFilter||(statusFilter==='late'?assetLate(a):a.status===statusFilter))&&(!search||normalize([a.name,a.code,a.subtype,a.location,familyNames[a.family]].join(' ')).includes(normalize(search))));
+ const matchDashboard=a=>!dashboardFilter||dashboardFilter==='package'||(dashboardFilter==='alert'&&incidentCount(a.code)>0)||(dashboardFilter==='stop'&&a.status==='out_of_service')||(dashboardFilter==='maintenance'&&['maintenance','repair'].includes(a.status))||(dashboardFilter==='loan'&&a.status==='loan')||(dashboardFilter==='clock'&&assetLate(a));
+ const filtered=assets.filter(a=>a.status!=='retired'&&matchDashboard(a)&&(!family||a.family===family)&&(!place||displayZone(a.location)===place)&&(!statusFilter||(statusFilter==='late'?assetLate(a):a.status===statusFilter))&&(!search||normalize([a.name,a.code,a.subtype,a.location,familyNames[a.family]].join(' ')).includes(normalize(search))));
  const groups={};for(const a of filtered){const key=categories[a.family]||'04 · Autres équipements';(groups[key]??=[]).push(a)}
  $('asset-grid').innerHTML=Object.entries(groups).sort(([a],[b])=>a.localeCompare(b)).map(([label,items])=>`<section class="asset-group"><div class="group-bar"><span>${escape(label)}</span><span>${items.length} équipements</span></div><div class="asset-table"><div class="asset-table-header"><span>ÉQUIPEMENT</span><span>ZONE</span><span>STATUT</span><span>ENTRETIEN</span><span></span></div>${items.map(a=>`<div class="asset-entry">${admin?`<label class="asset-select" title="Sélectionner ${escape(a.code)}"><input class="asset-check" type="checkbox" value="${escape(a.code)}" ${selectedAssets.has(a.code)?'checked':''} aria-label="Sélectionner ${escape(a.code)}"></label>`:''}<button class="asset-row" data-open="${escape(a.code)}"><span class="asset-primary">${imageTag(equipmentImage(a),a.name,"equipment-thumb")}<b class="asset-code">${escape(a.code)}</b><span class="asset-title">${escape(a.name)}</span><small>${escape(a.subtype)}${a.provisional?' · À confirmer':''}</small></span><span class="asset-place">${escape(displayZone(a.location))}</span><span>${statusChip(a)}</span><span class="asset-maint">${assetLate(a)?'<em class="is-late">En retard</em>':lastDone(a.code,'clean')?`<span>${fmt(lastDone(a.code,'clean'))}</span>`:'<span class="muted">Aucun historique</span>'}${incidentCount(a.code)?`<small class="has-issues">${incidentCount(a.code)} incident(s) ouvert(s)</small>`:''}</span><span class="asset-arrow">›</span></button></div>`).join('')}</div></section>`).join('')||'<div class="empty-state">Aucun équipement pour ces filtres.</div>';
- $('incident-list').innerHTML=incidents.map(i=>`<button class="itemrow incident-entry" data-incident="${i.id}"><span class="asset-status ${i.severity==='stop'?'out_of_service':'watch'}">${i.status==='resolved'?'Résolu':i.status==='in_progress'?'En cours':'Ouvert'}</span><span><b>${escape(i.title)}</b><small>${escape(i.asset_code||lotTitle(i.lot_id))} · ${fmt(i.reported_at)}</small></span><span class="asset-arrow">›</span></button>`).join('')||'<div class="empty-state">Aucun incident enregistré.</div>';
+ $('incident-list').innerHTML=incidents.filter(i=>dashboardFilter!=='alert'||i.status!=='resolved').map(i=>`<button class="itemrow incident-entry" data-incident="${i.id}"><span class="asset-status ${i.severity==='stop'?'out_of_service':'watch'}">${i.status==='resolved'?'Résolu':i.status==='in_progress'?'En cours':'Ouvert'}</span><span><b>${escape(i.title)}</b><small>${escape(i.asset_code||lotTitle(i.lot_id))} · ${fmt(i.reported_at)}</small></span><span class="asset-arrow">›</span></button>`).join('')||'<div class="empty-state">Aucun incident enregistré.</div>';
  $('log-list').innerHTML=logs.map(l=>`<div class="itemrow"><div><b>${escape(l.asset_code||lotTitle(l.lot_id))}</b> · ${escape(activities[l.activity]||l.activity)} <span class="muted tiny">${fmt(l.done_at)}</span></div><small>${escape(l.notes)}</small></div>`).join('')||'<div class="empty-state">Aucune intervention enregistrée.</div>';
  const searchable=lots.filter(l=>!l.archived_at&&(!lotCategory||l.category===lotCategory)&&(!lotCountFilter||(lotCountFilter==='pending'?isUncounted(l):!isUncounted(l)))&&(!lotSearch||normalize([l.category,l.label,l.location,l.notes].join(' ')).includes(normalize(lotSearch))));
  const available=searchable.reduce((n,l)=>n+lotAvailable(l),0);const pending=searchable.filter(isUncounted).length;
@@ -92,12 +97,20 @@ const lotImage=(lot)=>{
   if(known.has(name))return '/assets/equipment/variants/'+name+'.svg';
  }
 
+ // V89 — photographies officielles CrossEquip pour les familles AbMat et Barbell.
+ // Photo de la barre 20 kg utilisée comme illustration de famille (autres poids non confirmés).
+ if(/ab\s*-?\s*mat|abmat/i.test(s)) return 'https://crossequip.ch/cdn/shop/files/ab-matcross-equip-225709.jpg?v=1748445518&width=800';
+ if(/barbell|barre|langhantel/i.test(s)) return 'https://crossequip.ch/cdn/shop/files/multisports-stainless-steel-bar-20kgcross-equip-916876.jpg?v=1748445311&width=1200';
  if(/speed\s*balls?|accessoire.*du|paires? pour du|pour du/i.test(s))return '/assets/equipment/speed-balls.svg';
  if(/wall\s*balls?|medicine\s*balls?/i.test(s)){const weight=String(lot.label).match(/(4|6|8|10|14|16|18|20|25|30)\s*(?:lbs?|lb)/i);return weight?'/assets/equipment/variants/wallball-'+weight[1]+'lbs.svg':'/assets/equipment/rogue-wallball.svg';}
  const pick=s.includes('kettle')?'kettlebell.svg':s.includes('dumb')||s.includes('halt')?'dumbbells.webp':s.includes('plate')||s.includes('disque')?'plates.svg':s.includes('barbell')||s.includes('barre')?'barbell.svg':s.includes('wall')?'wallballs-sandbags.webp':s.includes('powerbag')?'powerbag.svg':s.includes('sandbag')?'sandbag.svg':s.includes('abmat')||s.includes('ab mat')?'abmat.svg':s.includes('élastique')||s.includes('elastique')||s.includes('bande')?'bands.webp':s.includes('corde')||s.includes('sauter')?'jump-ropes.webp':s.includes('anneau')?'rings.webp':s.includes('paralette')||s.includes('parallette')?'parallettes.webp':s.includes('worm')?'worm.webp':s.includes('sled')||s.includes('traîneau')?'sled.webp':'dumbbells.webp';
  return '/assets/equipment/'+pick;
 };
-const imageTag=(src,alt,cls='equipment-image')=>`<img class="${cls}" loading="lazy" decoding="async" src="${escape(src)}" alt="${escape(alt)}" ${src.startsWith("https://crossequip.ch/")?'onerror="this.onerror=null;this.src=\'/assets/equipment/\'+(this.alt.toLowerCase().includes(\'traîneau\')||this.alt.toLowerCase().includes(\'sled\')?\'sled.webp\':\'bench-folding.webp\')"':''}>`;
+const imageTag=(src,alt,cls='equipment-image')=>{
+ const fallback=src.includes('ab-matcross-equip-')?'abmat.svg':src.includes('multisports-stainless-steel-bar-')?'barbell.svg':/traîneau|sled/i.test(alt)?'sled.webp':'bench-folding.webp';
+ const fail=src.startsWith('https://crossequip.ch/')?`onerror="this.onerror=null;this.src='/assets/equipment/${fallback}'"`:'';
+ return `<img class="${cls}" loading="lazy" decoding="async" src="${escape(src)}" alt="${escape(alt)}" ${fail}>`;
+};
 
 const familyIllustration=f=>{
  const base='<circle cx="78" cy="102" r="21"/><circle cx="178" cy="102" r="21"/><path d="M78 102 108 49 144 102H78L111 69H153L178 102M140 51h19m-15-10 9 31M105 47l-11-8"/>';
@@ -239,14 +252,28 @@ function showArchives(){if(!admin)return;
 function printQrs(selected){if(typeof QRCode==='undefined'){notify('Bibliothèque de QR codes indisponible. Vérifiez votre connexion Internet.',true);return}const root=$('qr-print');root.innerHTML='';for(const a of selected){const label=document.createElement('div');label.className='qr-label';const qr=document.createElement('div');qr.className='qr';const code=document.createElement('div');code.className='code';code.textContent=a.code;label.append(qr,code);root.append(label);new QRCode(qr,{text:new URL('/maintenance.html?asset='+encodeURIComponent(a.code),'https://cfl-manager.vercel.app').href,width:180,height:180,correctLevel:QRCode.CorrectLevel.M});}setTimeout(()=>window.print(),450)}
 async function init(){if(location.hostname==='eventscfl.vercel.app'){location.replace('https://cfl-manager.vercel.app'+location.pathname+location.search+location.hash);return}if(!db){location.replace('/login.html');return}const{data:{user:u}}=await db.auth.getUser();if(!u){const pending=new URLSearchParams(location.search);const asset=pending.get('asset');if(asset)sessionStorage.setItem('cfl_pending_asset',asset);const destination=asset?'/staff.html':'/login.html';location.replace(destination+'?next='+encodeURIComponent(location.pathname+location.search));return}user=u;const [ar,sr]=await Promise.all([db.from('app_admins').select('user_id').eq('user_id',u.id).maybeSingle(),db.from('maintenance_staff').select('role').eq('user_id',u.id).maybeSingle()]);if(!ar.data&&!sr.data){const pending=new URLSearchParams(location.search);const asset=pending.get('asset');if(asset)sessionStorage.setItem('cfl_pending_asset',asset);const destination=asset?'/staff.html':'/login.html';location.replace(destination+'?denied=1&next='+encodeURIComponent(location.pathname+location.search));return}rootAdmin=!!ar.data;admin=rootAdmin||sr.data?.role==='admin';$('who').textContent=admin?'Responsable':'Staff';$('switch-admin').classList.toggle('hidden',admin);$('app').classList.remove('hidden');$('m-notice').classList.add('hidden');try{await reload()}catch(e){failed(new Error('Impossible de charger la maintenance. Exécutez la migration 09 dans Supabase. '+e.message));return}const asset=new URLSearchParams(location.search).get('asset');if(asset&&byId(assets,'code',asset)){sessionStorage.removeItem('cfl_pending_asset');openAsset(asset);}}
 $('logoff').onclick=async()=>{const wasAdmin=admin;await db?.auth.signOut();location.replace(wasAdmin?'/login.html':'/staff.html')};
-document.querySelectorAll('.maint-nav button').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;render()});
-$('search').oninput=e=>{search=e.target.value.toLowerCase().trim();render()};
-$('asset-status-filter').onchange=e=>{statusFilter=e.target.value;render()};
+function resetDashboardFilter(){
+ dashboardFilter='';tab='assets';search='';family='';place='';statusFilter='';
+ $('search').value='';$('family').value='';$('place').value='';$('asset-status-filter').value='';render();
+}
+$('stats').onclick=e=>{
+ const card=e.target.closest('[data-dashboard]');if(!card)return;
+ dashboardFilter=card.dataset.dashboard;
+ tab=dashboardFilter==='alert'?'incidents':'assets';
+ search='';family='';place='';statusFilter='';
+ $('search').value='';$('family').value='';$('place').value='';$('asset-status-filter').value='';
+ render();
+ document.querySelector('.maint-nav')?.scrollIntoView({behavior:'smooth',block:'start'});
+};
+$('dashboard-filter-banner').onclick=e=>{if(e.target.closest('#dashboard-clear'))resetDashboardFilter();};
+document.querySelectorAll('.maint-nav button').forEach(b=>b.onclick=()=>{dashboardFilter='';tab=b.dataset.tab;render()});
+$('search').oninput=e=>{dashboardFilter='';search=e.target.value.toLowerCase().trim();render()};
+$('asset-status-filter').onchange=e=>{dashboardFilter='';statusFilter=e.target.value;render()};
 $('lot-search').oninput=e=>{lotSearch=e.target.value.trim();render()};
 $('lot-category').onchange=e=>{lotCategory=e.target.value;render()};
 $('lot-count-filter').onchange=e=>{lotCountFilter=e.target.value;render()};
-$('family').onchange=e=>{family=e.target.value;render()};
-$('place').onchange=e=>{place=e.target.value;render()};
+$('family').onchange=e=>{dashboardFilter='';family=e.target.value;render()};
+$('place').onchange=e=>{dashboardFilter='';place=e.target.value;render()};
 $('asset-grid').onchange=e=>{if(!e.target.classList.contains('asset-check'))return;const code=e.target.value;if(e.target.checked)selectedAssets.add(code);else selectedAssets.delete(code);$('bulk-count').textContent=selectedAssets.size+' sélectionné(s)';};
 $('select-visible').onclick=()=>{const visible=[...document.querySelectorAll('.asset-check')];const all=visible.length&&visible.every(c=>c.checked);visible.forEach(c=>{c.checked=!all;all?selectedAssets.delete(c.value):selectedAssets.add(c.value)});$('bulk-count').textContent=selectedAssets.size+' sélectionné(s)';};
 $('bulk-dates').onclick=bulkDates;
