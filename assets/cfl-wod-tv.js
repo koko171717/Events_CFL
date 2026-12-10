@@ -95,6 +95,45 @@ function hwpoPages(items){
  return result;
 }
 
+// V90 — HWPO Affiliate: paginate A and B in a single flow, not two fixed groups.
+// B versions remain complete and retain their official tier ordering.
+function affiliateCardFits(w, columns){
+ const lines=w.lines||[];
+ const length=lines.join(' ').length;
+ const longest=Math.max(0,...lines.map(l=>l.length));
+ const cost=rowCost(w);
+ if(columns>=4)return lines.length<=5&&cost<=6&&length<=200&&longest<=58;
+ if(columns===3)return cost<=10&&lines.length<=10&&length<=430&&longest<=85;
+ if(columns===2)return cost<=16&&lines.length<=16&&length<=700&&longest<=105;
+ return true;
+}
+function affiliatePages(items){
+ const filtered=items.filter(w=>!accessory(w)&&!largeClassMetcon(w));
+ // Keep A sections first and the complete B levels together in the official order.
+ const a=filtered.filter(w=>!hwpoB(w));
+ const b=hwpoVariants(filtered.filter(w=>hwpoB(w)));
+ const all=[...a,...b];
+ const out=[];
+ for(let i=0;i<all.length;){
+  const remaining=all.length-i;
+  let count=1;
+  // Prefer the largest group that remains readable at its actual column count.
+  for(const n of [5,4,3,2]){
+   if(n>remaining)continue;
+   if(all.slice(i,i+n).every(w=>affiliateCardFits(w,n))){count=n;break;}
+  }
+  const selected=all.slice(i,i+count);
+  if(count===1 && rowCost(selected[0])>32){
+   // Exceptional long descriptions use the existing safe continuation mechanism.
+   for(const p of pageWholeWorkouts(selected))out.push({...p,hwpoB:hwpoB(selected[0]),hwpoAdaptive:true});
+  }else{
+   out.push({items:selected,hwpoB:selected.some(hwpoB),hwpoDense:count>=4,hwpoAdaptive:true});
+  }
+  i+=count;
+ }
+ return out;
+}
+
 // HWPO Hyrox: section names and number of blocks vary by day. Preserve BTWB
 // order and complete descriptions, with no arbitrary 10-line splitting.
 function hyroxWeight(w){
@@ -207,7 +246,12 @@ function mount(root){
    const signature=JSON.stringify(data);
    if(signature===lastSignature)return;
    lastSignature=signature;page=0;pages=[];
-   for(const d of data){for(const group of chunks(d.items,d.track)){
+   for(const d of data){
+    if((trNames[d.track]||'').toLowerCase().includes('hwpo affiliate')){
+     for(const ap of affiliatePages(d.items))pages.push({title:trNames[d.track]||'HWPO Affiliate',...ap});
+     continue;
+    }
+    for(const group of chunks(d.items,d.track)){
     if((trNames[d.track]||'').toLowerCase().includes('hwpo hyrox')){
      for(const hp of hyroxPages(group.items))pages.push({title:trNames[d.track]||'HWPO Hyrox',...hp});
      continue;
@@ -235,7 +279,7 @@ function mount(root){
   root.replaceChildren();const p=pages[page%pages.length];
   if(!p){root.append(asDiv('div','cfl-wod-loading','BTWB — récupération du WOD en cours…'));return}
   const head=asDiv('div','cfl-wod-head');head.append(asDiv('div','cfl-wod-track',p.title),asDiv('div','cfl-wod-counter',pages.length>1?`ÉCRAN ${page%pages.length+1}/${pages.length}`:'PROGRAMMATION DU JOUR'));root.append(head);
-  const grid=asDiv('div','cfl-wod-grid');grid.style.setProperty('--cfl-cols',String(p.hyroxDense&&p.items.length===4?2:Math.min(3,p.items.length)));root.classList.toggle('cfl-wod-three',p.items.length===3);root.classList.toggle('cfl-wod-six',!!p.compact);root.classList.toggle('cfl-wod-hwpo-b',!!p.hwpoB);root.classList.toggle('cfl-wod-hwpo-dense',!!p.hwpoDense);root.classList.toggle('cfl-wod-long-single',!!p.longSingle);root.classList.toggle('cfl-wod-hyrox',!!p.hyrox);root.classList.toggle('cfl-wod-hyrox-dense',!!p.hyroxDense);
+  const grid=asDiv('div','cfl-wod-grid');grid.style.setProperty('--cfl-cols',String((p.hyroxDense||p.hwpoDense)&&p.items.length===4?2:Math.min(3,p.items.length)));root.classList.toggle('cfl-wod-three',p.items.length===3);root.classList.toggle('cfl-wod-six',!!p.compact);root.classList.toggle('cfl-wod-hwpo-b',!!p.hwpoB);root.classList.toggle('cfl-wod-hwpo-dense',!!p.hwpoDense);root.classList.toggle('cfl-wod-long-single',!!p.longSingle);root.classList.toggle('cfl-wod-hyrox',!!p.hyrox);root.classList.toggle('cfl-wod-hyrox-dense',!!p.hyroxDense);
   for(const w of p.items){const card=asDiv('section','cfl-wod-card');card.append(asDiv('h2','cfl-wod-title',w.title));const list=asDiv('div','cfl-wod-lines');for(const l of w.lines){const el=asDiv('div',/^(for time|amrap|emom|every|complete|\d+\s*rounds?)/i.test(l)?'intro':/^rest\b/i.test(l)?'rest':'',l);list.append(el)}card.append(list);grid.append(card)}root.append(grid);
   if(showInstruction()){
    const note=asDiv('aside','cfl-wod-athlete-note');
@@ -246,12 +290,27 @@ function mount(root){
   }else root.classList.remove('has-athlete-note');
   root.append(asDiv('div','cfl-wod-bottom','BTWB · CROSSFIT LEMAN'));
   // Fit text down only when necessary, retain readability and never silently truncate.
+  let needsMoreSpace=false;
   const cards=[...grid.children];for(const card of cards){const list=card.querySelector('.cfl-wod-lines');let fs=parseFloat(getComputedStyle(root).getPropertyValue('--cfl-font'))||31;
    if(p.hwpoDense)fs=Math.min(fs,20);else if(p.hwpoB)fs=Math.min(fs,24);else if(p.hyroxDense)fs=Math.min(fs,22);else if(p.hyrox)fs=Math.min(fs,p.items.length===1?30:26);else if(p.compact)fs=Math.min(fs,25);else if(p.longSingle)fs=Math.min(fs,30);else if(p.items.length===3)fs=Math.min(fs,27);
    list.style.fontSize=fs+'px';
    const minFont=p.hwpoDense?17:p.hwpoB?17:p.hyroxDense?18:p.hyrox?20:p.compact?21:p.longSingle?22:19;
    while(list.scrollHeight>list.clientHeight+2&&fs>minFont){fs-=1;list.style.fontSize=fs+'px'}
-   if(list.scrollHeight>list.clientHeight+2){card.title='Entraînement long : consulter le widget officiel pour toutes les consignes';list.style.overflow='auto'}}
+   if(list.scrollHeight>list.clientHeight+2){
+    if(p.hwpoAdaptive&&p.items.length>1)needsMoreSpace=true;
+    else{card.title='Entraînement long : consulter le widget officiel pour toutes les consignes';list.style.overflow='auto'}
+   }
+  }
+  // Final measurement on the real TV frame: if an optimistic grouping overflows,
+  // divide it into two complete groups rather than hiding text or shrinking endlessly.
+  if(needsMoreSpace){
+   const split=Math.ceil(p.items.length/2);
+   const make=items=>({title:p.title,items,hwpoB:items.some(hwpoB),hwpoDense:items.length>=4,hwpoAdaptive:true});
+   pages.splice(page%pages.length,1,make(p.items.slice(0,split)),make(p.items.slice(split)));
+   render();
+   window.dispatchEvent(new CustomEvent('cfl:wod-pages',{detail:{root,pageCount:pages.length}}));
+   return;
+  }
  }
  root._cflWodAdvance=()=>{
   if(!alive()||pages.length<2)return false;
